@@ -1,20 +1,54 @@
-# Project for module CST1510
+# Multi-Domain Data Platform
 
-# Multi-Domain Data Platform (Streamlit + SQLite + AI)
+A Python-based application designed to integrate IT operations, database management and AI-assisted analysis within a centralised platform.
 
-A coursework project demonstrating a multi-domain data platform using:
-- **SQLite** database with multiple domains (IT tickets, cyber incidents, datasets)
-- **Authentication** with **bcrypt** password hashing
-- **Streamlit** multi-page UI (Dashboard + IT Operations)
-- **AI assistant** (OpenAI) for ticket triage / analysis
+## Overview
 
-## Project Structure (key folders)
+Developed as part of my BSc Information Technology degree at Middlesex University, this project demonstrates the practical application of software development, database management and artificial intelligence.
 
-- `multi_domain_platform/app/data/`  
-  Database connection + schema + data access modules (SQLite).
-- `multi_domain_platform/app/services/`  
-  Business logic (e.g., authentication / user services).
-- `multi_domain_platform/app/ui/`  
-  Streamlit UI entrypoint (`Home.py`) and pages (`pages/`).
-- `DATA/`  
-  CSV input files used to populate the database (coursework datasets).
+## Key Features
+
+- IT support ticket management
+- Cyber incident data management
+- SQLite database integration
+- User authentication with bcrypt password hashing
+- Interactive Streamlit dashboard
+- AI-assisted ticket triage and analysis
+
+## Technology Stack
+
+| Technology | Purpose |
+|---|---|
+| Python | Application development |
+| Streamlit | User interface |
+| SQLite | Database management |
+| Pandas | Data processing |
+| NumPy | Numerical operations |
+| bcrypt | Password hashing |
+| OpenAI API | AI-assisted analysis |
+
+## Project Structure
+
+- `app/data/` — Database connections and data access
+- `app/services/` — Application business logic
+- `app/ui/` — Streamlit interface
+- `data/` — Project data
+- `scripts/` — Supporting scripts
+- `demos/` — Demonstration files
+
+## Installation
+
+Installation and configuration instructions will be added following a review of the application setup.
+
+## Learning Outcomes
+
+- Relational database management
+- Application architecture
+- User authentication
+- API integration
+- Data processing
+- IT service management
+
+## Author
+
+Olt — BSc Information Technology student at Middlesex University.
