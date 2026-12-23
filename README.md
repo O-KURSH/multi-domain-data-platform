@@ -1,54 +1,69 @@
 # Multi-Domain Data Platform
 
-A Python-based application designed to integrate IT operations, database management and AI-assisted analysis within a centralised platform.
+A Streamlit dashboard for exploring IT support tickets and security incidents. I built it as part of my BSc Information Technology degree at Middlesex University.
 
-## Overview
+The dashboard reads from a bundled SQLite database. You can compare incident severity, check the support backlog and filter tickets by status and priority without an API key.
 
-Developed as part of my BSc Information Technology degree at Middlesex University, this project demonstrates the practical application of software development, database management and artificial intelligence.
+## Sample dashboard
 
-## Key Features
+| View | What to check | Sample result |
+| --- | --- | ---: |
+| Dashboard | Total incidents | 115 |
+| Dashboard | Open incidents | 22 |
+| Dashboard | High or critical incidents | 31 |
+| IT Operations | All tickets | 150 |
+| IT Operations | Open tickets | 26 |
+| IT Operations | Tickets in progress | 22 |
 
-- IT support ticket management
-- Cyber incident data management
-- SQLite database integration
-- User authentication with bcrypt password hashing
-- Interactive Streamlit dashboard
-- AI-assisted ticket triage and analysis
+## Run locally
 
-## Technology Stack
+Use Git and Python 3.13. The dashboard was tested with Streamlit 1.52.1. Run these commands from a terminal.
 
-| Technology | Purpose |
-|---|---|
-| Python | Application development |
-| Streamlit | User interface |
-| SQLite | Database management |
-| Pandas | Data processing |
-| NumPy | Numerical operations |
-| bcrypt | Password hashing |
-| OpenAI API | AI-assisted analysis |
+~~~sh
+git clone https://github.com/O-KURSH/multi-domain-data-platform.git
+cd multi-domain-data-platform
+python -m venv .venv
+~~~
 
-## Project Structure
+On macOS or Linux, use `python3` if your system has no `python` command.
 
-- `app/data/` — Database connections and data access
-- `app/services/` — Application business logic
-- `app/ui/` — Streamlit interface
-- `data/` — Project data
-- `scripts/` — Supporting scripts
-- `demos/` — Demonstration files
+**Windows PowerShell**
 
-## Installation
+~~~powershell
+.\.venv\Scripts\python.exe -m pip install -r requirements.txt
+.\.venv\Scripts\python.exe -m streamlit run multi_domain_platform/app/ui/Home.py
+~~~
 
-Installation and configuration instructions will be added following a review of the application setup.
+**macOS or Linux**
 
-## Learning Outcomes
+~~~sh
+.venv/bin/python -m pip install -r requirements.txt
+.venv/bin/python -m streamlit run multi_domain_platform/app/ui/Home.py
+~~~
 
-- Relational database management
-- Application architecture
-- User authentication
-- API integration
-- Data processing
-- IT service management
+Open the local URL printed by Streamlit. The [sample database](multi_domain_platform/data) is included, so you can skip importing the CSV files.
 
-## Author
+## Walkthrough · review the open ticket queue
 
-Olt — BSc Information Technology student at Middlesex University.
+1. Select **Register** and create a temporary account with a made-up password. Switch to **Login** and sign in within the same browser session.
+2. On **Dashboard**, compare the incident charts with the ticket count. The 22 open incidents and 26 open support tickets belong to separate queues.
+3. Open **IT Operations** in the sidebar. Leave **Priority** set to **All** and change **Status** from **All** to **Open**. The filtered total should drop from 150 to 26.
+4. Select **Critical** under **Priority** to narrow the queue further. Review the matching rows in **Ticket List (Filtered)**. Reset both filters to **All** to restore the full list.
+
+## Optional AI features
+
+- **IT Operations** can send a sample of filtered tickets to OpenAI for triage. It reads `OPENAI_API_KEY` from Streamlit secrets. For local use, add the key to `.streamlit/secrets.toml` in the repository root.
+- **AI Assistant** uses the OpenAI client directly. Set the `OPENAI_API_KEY` environment variable before starting Streamlit if you want to open this page.
+
+Keep credentials out of Git. Use sample data only. API requests may incur charges.
+
+## How it works
+
+| Component | Responsibility |
+| --- | --- |
+| [Streamlit interface](multi_domain_platform/app/ui) | Registration, login and page navigation |
+| [Dashboard pages](multi_domain_platform/app/ui/pages) | Incident summaries, ticket filters, charts and AI tools |
+| [Data access](multi_domain_platform/app/data) | SQLite connections, table definitions and incident queries |
+| [User service](multi_domain_platform/app/services/user_service.py) | Separate SQLite account service with bcrypt password hashing |
+
+**Demo limitation** — The Streamlit login stores credentials in session memory and does not use the bcrypt service. Reloading the browser can clear the account. Use this project locally with disposable credentials.
