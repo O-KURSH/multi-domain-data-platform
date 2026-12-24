@@ -4,7 +4,7 @@ import sqlite3
 
 # Point to the DATA/users.txt file
 # project_root / DATA / users.txt
-DATA_DIR = Path(__file__).resolve().parents[2] / "DATA"
+DATA_DIR = Path(__file__).resolve().parents[2] / "data"
 
 
 def get_user_by_username(username):
@@ -12,7 +12,7 @@ def get_user_by_username(username):
     conn = connect_database()
     cursor = conn.cursor()
     cursor.execute(
-        "SELECT * FROM users WHERE username = ?",
+        "SELECT id, username, password_hash, role FROM users WHERE username = ?",
         (username,),
     )
     user = cursor.fetchone()
@@ -24,12 +24,14 @@ def insert_user(username, password_hash, role='user'):
     """Insert new user."""
     conn = connect_database()
     cursor = conn.cursor()
-    cursor.execute(
-        "INSERT INTO users (username, password_hash, role) VALUES (?, ?, ?)",
-        (username, password_hash, role),
-    )
-    conn.commit()
-    conn.close()
+    try:
+        with conn:
+            cursor.execute(
+                "INSERT INTO users (username, password_hash, role) VALUES (?, ?, ?)",
+                (username, password_hash, role),
+            )
+    finally:
+        conn.close()
 
 
 def migrate_users_from_file(filepath=DATA_DIR / "users.txt"):
