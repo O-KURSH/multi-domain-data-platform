@@ -134,7 +134,7 @@ with left:
             sev_df = sev_df.set_index("value")
             st.bar_chart(sev_df["count"])
             with st.expander("View severity counts"):
-                st.dataframe(sev_df.reset_index(), use_container_width=True)
+                st.dataframe(sev_df.reset_index(), width="stretch")
         except Exception as e:
             st.warning(f"Could not load severity chart: {e}")
     else:
@@ -148,7 +148,7 @@ with right:
             status_df = status_df.set_index("value")
             st.bar_chart(status_df["count"])
             with st.expander("View status counts"):
-                st.dataframe(status_df.reset_index(), use_container_width=True)
+                st.dataframe(status_df.reset_index(), width="stretch")
         except Exception as e:
             st.warning(f"Could not load status chart: {e}")
     else:
@@ -174,7 +174,7 @@ if table_exists(conn, tables["incidents"]):
             """,
             conn
         )
-        st.dataframe(recent, use_container_width=True, hide_index=True)
+        st.dataframe(recent, width="stretch", hide_index=True)
     except Exception as e:
         st.warning(f"Could not load recent incidents: {e}")
 else:
@@ -197,7 +197,7 @@ with colA:
                 f"SELECT * FROM {tables['datasets']} ORDER BY {order_col} DESC LIMIT 5",
                 conn
             )
-            st.dataframe(ds, use_container_width=True, hide_index=True)
+            st.dataframe(ds, width="stretch", hide_index=True)
         except Exception as e:
             st.warning(f"Could not load datasets preview: {e}")
     else:
@@ -213,7 +213,7 @@ with colB:
                 f"SELECT * FROM {tables['tickets']} ORDER BY {order_col} DESC LIMIT 5",
                 conn
             )
-            st.dataframe(t, use_container_width=True, hide_index=True)
+            st.dataframe(t, width="stretch", hide_index=True)
         except Exception as e:
             st.warning(f"Could not load tickets preview: {e}")
     else:
@@ -228,5 +228,7 @@ st.divider()
 if st.button("Log out"):
     st.session_state.logged_in = False
     st.session_state.username = ""
+    st.session_state.pop("messages", None)
+    st.session_state.pop("last_domain", None)
     st.success("Logged out.")
     st.switch_page("Home.py")
