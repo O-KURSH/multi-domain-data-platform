@@ -1,7 +1,10 @@
 import bcrypt
 import os
+from pathlib import Path
 
-USER_DATA_FILE = "users.txt"
+USER_DATA_FILE = Path("users.txt")
+if not USER_DATA_FILE.exists():
+    USER_DATA_FILE = Path(__file__).resolve().parent / "data" / "users.txt"
 
 
 # -----------------------------
@@ -18,7 +21,12 @@ def hash_password(plain_text_password):
 def verify_password(plain_text_password, stored_hash):
     password_bytes = plain_text_password.encode('utf-8')
     stored_hash_bytes = stored_hash.encode('utf-8')
-    return bcrypt.checkpw(password_bytes, stored_hash_bytes)
+    if len(password_bytes) > 72:
+        return False
+    try:
+        return bcrypt.checkpw(password_bytes, stored_hash_bytes)
+    except ValueError:
+        return False
 
 
 # -----------------------------
@@ -32,6 +40,8 @@ def user_exists(username):
 
     with open(USER_DATA_FILE, "r") as f:
         for line in f:
+            if "," not in line:
+                continue
             stored_username, _ = line.strip().split(",", 1)
             if stored_username == username:
                 return True
@@ -73,6 +83,8 @@ def login_user(username, password):
     # 2. Search for the username in the file
     with open(USER_DATA_FILE, "r") as f:
         for line in f:
+            if "," not in line:
+                continue
             stored_username, stored_hash = line.strip().split(",", 1)
 
             # If username matches, verify the password
@@ -103,6 +115,8 @@ def validate_username(username):
 
 def validate_password(password):
     """Returns (is_valid: bool, error_message: str)."""
+    if len(password.encode("utf-8")) > 72:
+        return False, "Password exceeds the bcrypt limit of 72 bytes."
     if len(password) < 8:
         return False, "Password must be at least 8 characters long."
     return True, ""
