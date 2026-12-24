@@ -36,3 +36,6 @@ Thumbs.db
 *.db-journal
 *.db-wal
 *.db-shm
+users.txt
+.env.*
+!.env.example

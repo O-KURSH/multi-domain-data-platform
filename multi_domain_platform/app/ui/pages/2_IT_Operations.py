@@ -9,7 +9,7 @@ import streamlit as st
 import pandas as pd
 
 from app.data.db import connect_database
-from openai import OpenAI
+from openai import OpenAI, OpenAIError
 
 
 st.set_page_config(page_title="IT Operations", page_icon="🧰", layout="wide")
@@ -76,6 +76,8 @@ tickets.columns = [c.strip() for c in tickets.columns]  # clean whitespace
 status_col   = pick_column(tickets, ["status", "ticket_status", "state"])
 priority_col = pick_column(tickets, ["priority", "ticket_priority"])
 category_col = pick_column(tickets, ["category", "ticket_category", "type"])
+if category_col and not tickets[category_col].fillna("").astype(str).str.strip().any():
+    category_col = None
 subject_col  = pick_column(tickets, ["subject", "title", "summary"])
 desc_col     = pick_column(tickets, ["description", "details", "body"])
 ticketid_col = pick_column(tickets, ["ticket_id", "id", "ticket"])
@@ -110,7 +112,7 @@ with st.sidebar:
         category_options = ["All"] + sorted(tickets[category_col].dropna().astype(str).unique().tolist())
         category_filter = st.selectbox("Category", category_options, index=0)
     else:
-        st.info("No category-like column found (optional).")
+        st.info("No categories in this dataset.")
 
     st.divider()
     st.write("Logged in as:", st.session_state.username)
@@ -196,7 +198,7 @@ if category_col:
 # Table
 # ----------------------------
 st.subheader("Ticket List (Filtered)")
-st.dataframe(filtered, use_container_width=True, hide_index=True)
+st.dataframe(filtered, width="stretch", hide_index=True)
 
 
 # ----------------------------
@@ -220,11 +222,14 @@ with colA:
 with colB:
     model_name = st.selectbox("Model", ["gpt-4o-mini", "gpt-4o"], index=0)
 
-if st.button("Analyze with AI", type="primary"):
+def analyse_tickets():
+    if filtered.empty:
+        st.info("No matching tickets to analyse.")
+        return
     api_key = get_openai_key()
     if not api_key:
         st.error("Missing OPENAI_API_KEY. Add it to `.streamlit/secrets.toml` and restart Streamlit.")
-        st.stop()
+        return
 
     sample = filtered.head(max_rows).copy()
 
@@ -260,20 +265,29 @@ Return:
 4) Missing data that would help
 """
 
-    client = OpenAI(api_key=api_key)
+    try:
+        client = OpenAI(api_key=api_key)
 
-    with st.spinner("Thinking..."):
-        resp = client.chat.completions.create(
-            model=model_name,
-            messages=[
-                {"role": "system", "content": system_prompt},
-                {"role": "user", "content": user_prompt},
-            ],
-            temperature=0.4,
-        )
-
+        with st.spinner("Thinking..."):
+            resp = client.chat.completions.create(
+                model=model_name,
+                messages=[
+                    {"role": "system", "content": system_prompt},
+                    {"role": "user", "content": user_prompt},
+                ],
+                temperature=0.4,
+            )
+    except OpenAIError:
+        st.error("Ticket analysis failed. Check the API key, connection and quota.")
+        return
+    if not resp.choices:
+        st.warning("No analysis returned.")
+        return
     st.markdown(resp.choices[0].message.content)
 
+
+if st.button("Analyze with AI", type="primary"):
+    analyse_tickets()
 
 # ----------------------------
 # Logout
@@ -282,4 +296,6 @@ st.divider()
 if st.button("Log out"):
     st.session_state.logged_in = False
     st.session_state.username = ""
+    st.session_state.pop("messages", None)
+    st.session_state.pop("last_domain", None)
     st.switch_page("Home.py")

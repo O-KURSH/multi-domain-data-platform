@@ -66,4 +66,4 @@ Keep credentials out of Git. Use sample data only. API requests may incur charge
 | [Data access](multi_domain_platform/app/data) | SQLite connections, table definitions and incident queries |
 | [User service](multi_domain_platform/app/services/user_service.py) | Separate SQLite account service with bcrypt password hashing |
 
-**Demo limitation** — The Streamlit login stores credentials in session memory and does not use the bcrypt service. Reloading the browser can clear the account. Use this project locally with disposable credentials.
+**Demo limitation** — Streamlit stores bcrypt password hashes for the current session only. The dashboard user count comes from the separate SQLite users table. Reloading the browser can clear the account. Use this project locally with disposable credentials.

@@ -1,7 +1,10 @@
-from openai import OpenAI
+import os
+from openai import OpenAI, OpenAIError
 
 # Initialise client
 
+if not os.getenv("OPENAI_API_KEY"):
+    raise SystemExit("Set OPENAI_API_KEY before running this script.")
 client = OpenAI()
 
 # Initialise conversation history
@@ -33,10 +36,13 @@ while True:
     )
 
     # Get AI response
-    completion = client.chat.completions.create(
-        model="gpt-4o-mini",
-        messages=messages
-    )
+    try:
+        completion = client.chat.completions.create(
+            model="gpt-4o-mini",
+            messages=messages
+        )
+    except OpenAIError:
+        raise SystemExit("Request failed. Check your API key, connection and quota.") from None
 
     # Extract assistant response
     assistant_message = completion.choices[0].message.content

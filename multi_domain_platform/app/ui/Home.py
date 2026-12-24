@@ -6,6 +6,8 @@ ROOT = Path(__file__).resolve().parents[2]  # -> multi_domain_platform/
 if str(ROOT) not in sys.path:
     sys.path.insert(0, str(ROOT))
 
+from auth import hash_password, verify_password
+
 st.set_page_config(
     page_title="Login / Register",
     page_icon="🔑",
@@ -14,7 +16,7 @@ st.set_page_config(
 
 # ---------- Initialise session state ----------
 if "users" not in st.session_state:
-    # Very simple in memory "database": {username: password}
+    # Demo accounts only live for this browser session.
     st.session_state.users = {}
 
 if "logged_in" not in st.session_state:
@@ -40,7 +42,7 @@ tab_login, tab_register = st.tabs(["Login", "Register"])
 
 
 # ================= LOGIN TAB =================
-with tab_login:
+with tab_login, st.form("login", clear_on_submit=True):
     st.subheader("Login")
 
     login_username = st.text_input(
@@ -54,10 +56,11 @@ with tab_login:
         key="login_password"
     )
 
-    if st.button("Log in", type="primary"):
+    if st.form_submit_button("Log in", type="primary"):
         users = st.session_state.users
+        login_username = login_username.strip()
 
-        if login_username in users and users[login_username] == login_password:
+        if login_username in users and verify_password(login_password, users[login_username]):
             st.session_state.logged_in = True
             st.session_state.username = login_username
             st.success(f"Welcome back, {login_username}! 🎉")
@@ -69,7 +72,7 @@ with tab_login:
 
 
 # ================= REGISTER TAB =================
-with tab_register:
+with tab_register, st.form("register", clear_on_submit=True):
     st.subheader("Register")
 
     new_username = st.text_input(
@@ -89,15 +92,18 @@ with tab_register:
         key="register_confirm"
     )
 
-    if st.button("Create account"):
+    if st.form_submit_button("Create account"):
+        new_username = new_username.strip()
         if not new_username or not new_password:
             st.warning("Please fill in all fields.")
+        elif len(new_password.encode("utf-8")) > 72:
+            st.warning("Password exceeds the bcrypt limit of 72 bytes.")
         elif new_password != confirm_password:
             st.error("Passwords do not match.")
         elif new_username in st.session_state.users:
             st.error("Username already exists. Choose another one.")
         else:
             # Save user in memory
-            st.session_state.users[new_username] = new_password
+            st.session_state.users[new_username] = hash_password(new_password)
             st.success("Account created! You can now log in.")
             st.info("Tip: go to the Login tab and sign in.")

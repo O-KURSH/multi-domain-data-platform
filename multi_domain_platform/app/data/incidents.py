@@ -97,6 +97,9 @@ def load_csv_to_table(conn, csv_path, table_name):
     Load a CSV file into a database table using pandas.
     Handles column mismatches for all three CSVs.
     """
+    keys = {"it_tickets": "ticket_id", "datasets_metadata": "id", "cyber_incidents": "id"}
+    if table_name not in keys:
+        raise ValueError("Unsupported CSV table")
     csv_path = Path(csv_path)
 
     # 1 — Check file exists
@@ -116,11 +119,12 @@ def load_csv_to_table(conn, csv_path, table_name):
 
     # ----- cyber_incidents -----
     if table_name == "cyber_incidents":
-        rename_map = {}
+        rename_map = {"category": "incident_type"}
         if "incident_id" in df.columns:
             rename_map["incident_id"] = "id"
         if "timestamp" in df.columns:
             rename_map["timestamp"] = "created_at"
+            df["date"] = df["timestamp"].str[:10]
         if rename_map:
             df = df.rename(columns=rename_map)
 
@@ -131,7 +135,6 @@ def load_csv_to_table(conn, csv_path, table_name):
             "dataset_id": "id",
             "name": "dataset_name",
             "rows": "record_count",
-            "columns": "file_size_mb",     # using column count as "size"
             "uploaded_by": "source",
             "upload_date": "last_updated",
         }
@@ -147,11 +150,9 @@ def load_csv_to_table(conn, csv_path, table_name):
     if table_name == "it_tickets":
         # subject is NOT NULL in schema
         if "subject" not in df.columns:
-            df["subject"] = "Unknown"
-        else:
-            df["subject"] = df["subject"].fillna("Unknown")
-            df["subject"] = df["subject"].astype(str).str.strip()
-            df.loc[df["subject"] == "", "subject"] = "Unknown"
+            df["subject"] = df.get("description", "Unknown")
+        df["subject"] = df["subject"].fillna("Unknown").astype(str).str.strip()
+        df.loc[df["subject"] == "", "subject"] = "Unknown"
 
     # =======================================================
     # 3 — Keep only columns that exist in the DB table
@@ -166,6 +167,14 @@ def load_csv_to_table(conn, csv_path, table_name):
         print(f"❌ No matching columns between {csv_path.name} and table '{table_name}'")
         return 0
 
+    # Re-running the import must preserve existing records and edited statuses.
+    key = keys[table_name]
+    if key in df:
+        existing = {str(row[0]) for row in conn.execute(f"SELECT {key} FROM {table_name}")}
+        df = df.drop_duplicates(key)
+        df = df[~df[key].astype(str).isin(existing)]
+    if df.empty:
+        return 0
     df = df[cols_to_use]
 
     # Extra columns like 'resolution_time_hours' will be dropped here,

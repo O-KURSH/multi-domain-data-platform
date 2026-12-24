@@ -1,10 +1,14 @@
 import streamlit as st
-from openai import OpenAI
+import os
+from openai import OpenAI, OpenAIError
 
 # ----------------------------
 # API key handling
 # ----------------------------
 
+if not os.getenv("OPENAI_API_KEY"):
+    st.info("Set OPENAI_API_KEY and restart Streamlit to use the assistant.")
+    st.stop()
 client = OpenAI()
 
 # ----------------------------
@@ -73,8 +77,8 @@ with st.sidebar:
         help="Higher values make output more random"
     )
 
-    if st.button("Clear chat", use_container_width=True):
-        st.session_state.messages = []
+    if st.button("Clear chat", width="stretch"):
+        st.session_state.messages = [{"role": "system", "content": SYSTEM_PROMPTS[domain]}]
         st.rerun()
 
     st.divider()
@@ -125,19 +129,30 @@ if prompt:
         placeholder = st.empty()
         full_reply = ""
 
-        with st.spinner("Thinking..."):
-            stream = client.chat.completions.create(
-                model=model,
-                messages=st.session_state.messages,
-                temperature=temperature,
-                stream=True
-            )
+        try:
+            with st.spinner("Thinking..."):
+                stream = client.chat.completions.create(
+                    model=model,
+                    messages=st.session_state.messages,
+                    temperature=temperature,
+                    stream=True
+                )
 
-            for chunk in stream:
-                delta = chunk.choices[0].delta
-                if delta and getattr(delta, "content", None):
-                    full_reply += delta.content
-                    placeholder.markdown(full_reply)
+                for chunk in stream:
+                    if not chunk.choices:
+                        continue
+                    delta = chunk.choices[0].delta
+                    if delta and getattr(delta, "content", None):
+                        full_reply += delta.content
+                        placeholder.markdown(full_reply)
+        except OpenAIError:
+            st.session_state.messages.pop()
+            placeholder.error("Chat request failed. Check the API key, connection and quota.")
+            st.stop()
+        if not full_reply:
+            st.session_state.messages.pop()
+            placeholder.warning("No reply returned.")
+            st.stop()
 
         # Save assistant response
         st.session_state.messages.append({"role": "assistant", "content": full_reply})
