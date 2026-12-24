@@ -1,4 +1,10 @@
+import sys
+from pathlib import Path
 import time
+
+ROOT = Path(__file__).resolve().parents[1]
+if str(ROOT) not in sys.path:
+    sys.path.insert(0, str(ROOT))
 import pandas as pd
 
 from app.data.db import connect_database
@@ -39,9 +45,9 @@ def run_comprehensive_tests():
 
     # Load CSVs 
     
-    load_csv_to_table(conn, "DATA/cyber_incidents.csv", "cyber_incidents")
-    load_csv_to_table(conn, "DATA/datasets_metadata.csv", "datasets_metadata")
-    load_csv_to_table(conn, "DATA/it_tickets.csv", "it_tickets")
+    load_csv_to_table(conn, ROOT / "data/cyber_incidents.csv", "cyber_incidents")
+    load_csv_to_table(conn, ROOT / "data/datasets_metadata.csv", "datasets_metadata")
+    load_csv_to_table(conn, ROOT / "data/it_tickets.csv", "it_tickets")
 
     # ---------------------------------------------------------
     # TEST 1: Authentication
@@ -49,12 +55,16 @@ def run_comprehensive_tests():
     print("\n[TEST 1] Authentication")
 
     
-    test_username = f"test_user_{int(time.time())}"
+    test_username = f"test_user_{time.time_ns()}"
 
     success, msg = register_user(test_username, "TestPass123!", "user")
+    if not success:
+        raise RuntimeError(msg)
     print(f"  Register: {'✅' if success else '❌'} {msg}")
 
     success, msg = login_user(test_username, "TestPass123!")
+    if not success:
+        raise RuntimeError(msg)
     print(f"  Login:    {'✅' if success else '❌'} {msg}")
 
     # ---------------------------------------------------------
@@ -104,6 +114,8 @@ def run_comprehensive_tests():
     df_high = get_high_severity_by_status(conn)
     print(f"  High Severity:  ✅ Found {len(df_high)} status categories")
 
+    with conn:
+        conn.execute("DELETE FROM users WHERE username = ?", (test_username,))
     conn.close()
 
     print("\n" + "=" * 60)
@@ -113,7 +125,3 @@ def run_comprehensive_tests():
 
 if __name__ == "__main__":
     run_comprehensive_tests()
-
-
-
-
