@@ -1,4 +1,4 @@
-# Multi-Domain Data Platform
+# IT Operations Dashboard
 
 A Streamlit dashboard for exploring IT support tickets and security incidents. I built it as part of my BSc Information Technology degree at Middlesex University.
 
@@ -20,8 +20,8 @@ The dashboard reads from a bundled SQLite database. You can compare incident sev
 Use Git and Python 3.13. The dashboard was tested with Streamlit 1.52.1. Run these commands from a terminal.
 
 ~~~sh
-git clone https://github.com/O-KURSH/multi-domain-data-platform.git
-cd multi-domain-data-platform
+git clone https://github.com/O-KURSH/it-operations-dashboard.git
+cd it-operations-dashboard
 python -m venv .venv
 ~~~
 
